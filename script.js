@@ -12,6 +12,11 @@
   state = freshState();
   const fmt = n => Math.round(n).toLocaleString();
   const pick = arr => arr[Math.floor(Math.random()*arr.length)];
+  function isMysticArtLevel(level){
+    // Accept plain 15/16/17 as well as labels such as "Lv.15 T3".
+    const matches = String(level).match(/\d+/g) || [];
+    return matches.some(value => ["15","16","17"].includes(value));
+  }
   function makeOpponent(){
     const same = Math.random()<.5;
     const faction = same ? state.player.faction : (state.player.faction==="Immortal"?"Demonic":"Immortal");
@@ -19,7 +24,9 @@
     const min = state.player.power*(1-pct), max = state.player.power*(1+pct);
     const power = Math.round(min+Math.random()*(max-min));
     const heavenLevel = Math.floor(Math.random()*6);
-    return {name:pick(names),faction,power,heavenLevel,level:state.player.level};
+    // Eligible random opponents independently roll for the Water Mystic Art (95% chance).
+    const waterMysticArt = isMysticArtLevel(state.player.level) && Math.random()<.95;
+    return {name:pick(names),faction,power,heavenLevel,level:state.player.level,waterMysticArt};
   }
   function beginMatch(matchNo){
     state.match=matchNo;state.turn=0;state.playerWins=0;state.oppWins=0;state.opponent=makeOpponent();state.last="";state.lastResult=null;state.turnResults=[];
@@ -30,7 +37,8 @@
     const power=Number(document.getElementById("power").value);
     if(!level || !Number.isFinite(power) || power<=0){alert("Please enter your cultivation level and a valid power greater than zero.");return;}
     const heavenLevel=Number(document.getElementById("heavenLevel").value);
-    state.player={level,power,faction:state.selectedFaction,heavenLevel};
+    const waterMysticArt=isMysticArtLevel(level) && document.getElementById("waterMysticArt")?.checked===true;
+    state.player={level,power,faction:state.selectedFaction,heavenLevel,waterMysticArt};
     state.history=[];
     beginMatch(1);
   }
@@ -51,11 +59,18 @@
     const playerAfterMagic=state.player.power+playerMagicSpell;
     const opponentAfterMagic=state.opponent.power+opponentMagicSpell;
 
-    // Heaven Formation is added after the Magic Spell adjustment.
-    const playerFormationBonus=playerAfterMagic*heavenRates[state.player.heavenLevel];
-    const opponentFormationBonus=opponentAfterMagic*heavenRates[state.opponent.heavenLevel];
-    const playerFinal=playerAfterMagic+playerFormationBonus;
-    const opponentFinal=opponentAfterMagic+opponentFormationBonus;
+    // Water Mystic Art adds +5% ATK only on turns where that fighter uses Water.
+    // It is a separate bonus line and is included before Heaven Formation.
+    const playerWaterArtBonus=(playerEl==="Water" && state.player.waterMysticArt)?state.player.power*.05:0;
+    const opponentWaterArtBonus=(oppEl==="Water" && state.opponent.waterMysticArt)?state.opponent.power*.05:0;
+    const playerAfterArt=playerAfterMagic+playerWaterArtBonus;
+    const opponentAfterArt=opponentAfterMagic+opponentWaterArtBonus;
+
+    // Heaven Formation is added after Magic Spell and any active Water Mystic Art.
+    const playerFormationBonus=playerAfterArt*heavenRates[state.player.heavenLevel];
+    const opponentFormationBonus=opponentAfterArt*heavenRates[state.opponent.heavenLevel];
+    const playerFinal=playerAfterArt+playerFormationBonus;
+    const opponentFinal=opponentAfterArt+opponentFormationBonus;
 
     const winner=Math.abs(playerFinal-opponentFinal)<0.000001
       ?(Math.random()<.5?"player":"opponent")
@@ -67,8 +82,9 @@
       playerFormation:state.player.heavenLevel,opponentFormation:state.opponent.heavenLevel,
       playerMagicSpell,opponentMagicSpell,
       playerMagicRate,opponentMagicRate,
+      playerWaterArtBonus,opponentWaterArtBonus,
       playerFormationBonus:Math.round(playerFormationBonus),opponentFormationBonus:Math.round(opponentFormationBonus),
-      playerAfterMagic,opponentAfterMagic,
+      playerAfterMagic,opponentAfterMagic,playerAfterArt,opponentAfterArt,
       playerFinal,opponentFinal,sameFaction,playerAdv,opponentAdv:oppAdv,
       advantageRate
     };
@@ -95,19 +111,21 @@
   function retry(){state=freshState();render();}
   function continueStreak(){beginMatch(1);}
   function factionCard(f){return `<button type="button" class="faction ${state.selectedFaction===f?"selected":""}" data-faction="${f}"><strong>${f==="Immortal"?"☯":"☠"} ${f}</strong><small>${f==="Immortal"?"Path of the righteous":"Path of the demonic"}</small></button>`;}
-  function setupView(){return `<section class="panel"><h2>✦ Enter the Realm</h2><div class="grid"><div class="field"><label for="level">Cultivation Level</label><input id="level" placeholder="e.g. Nascent Soul" value="${escapeHtml(state.player.level||"")}"></div><div class="field"><label for="power">Foundation / Base Power</label><input id="power" type="number" min="1" placeholder="e.g. 125000" value="${state.player.power||""}"></div><div class="field"><label for="heavenLevel">Your Heaven Formation</label><select id="heavenLevel">${[0,1,2,3,4,5].map(l=>`<option value="${l}" ${Number(state.player.heavenLevel??0)===l?"selected":""}>${l===0?"None — 0%":`Level ${l} — ${heavenRates[l]*100}%`}</option>`).join("")}</select></div></div><h3 style="margin-top:22px">Choose Your Path</h3><div class="factions">${factionCard("Immortal")}${factionCard("Demonic")}</div><button class="btn" id="start">Find Opponent</button><p class="hint">Foundation is your base power. Heaven Formation adds its listed percentage of Foundation. Choose None or Heaven Formation Level 1–5. Your opponent receives a random option, including None. Cultivation level is informational only.</p></section>`;}
+  function setupView(){const eligible=isMysticArtLevel(state.player.level);return `<section class="panel"><h2>✦ Enter the Realm</h2><div class="grid"><div class="field"><label for="level">Cultivation Level</label><input id="level" placeholder="e.g. 15, 16, 17 or Nascent Soul" value="${escapeHtml(state.player.level||"")}"></div><div class="field"><label for="power">Foundation / Base Power</label><input id="power" type="number" min="1" placeholder="e.g. 125000" value="${state.player.power||""}"></div><div class="field"><label for="heavenLevel">Your Heaven Formation</label><select id="heavenLevel">${[0,1,2,3,4,5].map(l=>`<option value="${l}" ${Number(state.player.heavenLevel??0)===l?"selected":""}>${l===0?"None — 0%":`Level ${l} — ${heavenRates[l]*100}%`}</option>`).join("")}</select></div><div class="field mystic-field" id="waterArtField" style="${eligible?"":"display:none"}"><label for="waterMysticArt">Water Mystic Art</label><label class="mystic-toggle"><input id="waterMysticArt" type="checkbox" ${state.player.waterMysticArt?"checked":""}><span>🌊 Equipped — Water ATK +5%</span></label><small class="hint">Available only at cultivation levels 15, 16, and 17. The bonus activates only when you choose Water.</small></div></div><h3 style="margin-top:22px">Choose Your Path</h3><div class="factions">${factionCard("Immortal")}${factionCard("Demonic")}</div><button class="btn" id="start">Find Opponent</button><p class="hint">Foundation is your base power. Magic Spell applies the elemental matchup modifier. Water Mystic Art adds +5% of base power when Water is used. Heaven Formation is calculated afterward. Eligible random opponents independently have a 95% chance to possess the Water Mystic Art.</p></section>`;}
   function fighterCard(player){
     const f=player?state.player:state.opponent;
-    return `<div class="fighter ${player?"":"opponent"}"><div class="tag">${player?"Your cultivation":"Random opponent"}</div><h3>${escapeHtml(player?"You":f.name)}</h3><p class="statline">Foundation <b>${fmt(f.power)}</b></p><p class="statline">Heaven Formation <b>Level ${f.heavenLevel}</b></p><p class="factionline">${escapeHtml(f.faction)}</p></div>`;
+    return `<div class="fighter ${player?"":"opponent"}"><div class="tag">${player?"Your cultivation":"Random opponent"}</div><h3>${escapeHtml(player?"You":f.name)}</h3><p class="statline">Foundation <b>${fmt(f.power)}</b></p><p class="statline">Heaven Formation <b>Level ${f.heavenLevel}</b></p><p class="statline">Water Mystic Art <b>${f.waterMysticArt?"Equipped (+5% Water ATK)":"None"}</b></p><p class="factionline">${escapeHtml(f.faction)}</p></div>`;
   }
   function computationView(){
     if(!state.turnResults.length)return "";
     const row=(label,player,opponent)=>`<div class="calc-row"><span>${label}</span><b>${player}</b><b>${opponent}</b></div>`;
     const formationLabel=(level,bonus)=>level===0?"None":`Lv.${level} (+${fmt(bonus)})`;
     const magicLabel=(amount,rate)=>`${amount>0?"+":amount<0?"−":""}${fmt(Math.abs(amount))} <small>${rate===0?"(No elemental advantage)":`(${rate>0?"+":""}${Math.round(rate*100)}%)`}</small>`;
+    const waterArtLabel=amount=>amount>0?`+${fmt(amount)} <small>(+5% Water ATK)</small>`:`0 <small>(Not active)</small>`;
     return `<div class="computation-wrap"><h3 class="computation-title">Turn-by-Turn Battle Computations</h3>${state.turnResults.map(({turn,result:r,opponentName,playerElement,opponentElement})=>`<section class="computation"><div class="calc-turn"><b>TURN ${turn}</b><span>You: ${symbols[playerElement]} ${playerElement} · ${escapeHtml(opponentName)}: ${symbols[opponentElement]} ${opponentElement}</span></div><div class="calc-head"><span>Power details</span><b>You</b><b>${escapeHtml(opponentName)}</b></div>
       ${row("Foundation",fmt(r.playerBase),fmt(r.opponentBase))}
       ${row("Magic Spell",magicLabel(r.playerMagicSpell,r.playerMagicRate),magicLabel(r.opponentMagicSpell,r.opponentMagicRate))}
+      ${row("Water Mystic Art",waterArtLabel(r.playerWaterArtBonus),waterArtLabel(r.opponentWaterArtBonus))}
       ${row("Heaven Formation",formationLabel(r.playerFormation,r.playerFormationBonus),formationLabel(r.opponentFormation,r.opponentFormationBonus))}
       ${row("Final Combat Power",fmt(r.playerFinal),fmt(r.opponentFinal))}
       <div class="status ${r.winner==="player"?"good":"bad"}">${r.winner==="player"?"You won this turn!":"Your opponent won this turn."}</div></section>`).join("")}</div>`;
@@ -120,6 +138,17 @@
   function render(){
     app.innerHTML=state.screen==="setup"?setupView():state.screen==="battle"?battleView():state.screen==="between"?betweenView():state.screen==="defeat"?defeatView():streakView();
   }
+  // Show the optional Water Mystic Art control only for levels 15, 16, and 17.
+  app.addEventListener("input",e=>{
+    if(e.target && e.target.id==="level"){
+      const field=document.getElementById("waterArtField");
+      if(field)field.style.display=isMysticArtLevel(e.target.value)?"flex":"none";
+      if(!isMysticArtLevel(e.target.value)){
+        const checkbox=document.getElementById("waterMysticArt");
+        if(checkbox)checkbox.checked=false;
+      }
+    }
+  });
   // One delegated listener on the stable app root. Re-rendering never loses click handlers.
   app.addEventListener("click",e=>{
     const target=e.target instanceof Element ? e.target : e.target.parentElement;

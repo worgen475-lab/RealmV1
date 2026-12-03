@@ -12,3 +12,9 @@
 .calc-row small{font-size:10px;color:#c6a15c;font-weight:500;margin-left:4px}
 
 .computation-wrap{margin-top:20px}.computation-title{font:700 18px Cinzel,serif;color:var(--gold2);margin:0 0 12px}.computation{margin-top:12px}.calc-turn{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;padding-bottom:10px;margin-bottom:5px;border-bottom:1px solid #51432c;color:#c9a45d;font-size:12px}.calc-turn span{color:#d7c7a8}.computation .calc-head:first-of-type{margin-top:0}
+
+/* Optional Water Mystic Art setup control */
+.mystic-field{padding:12px;border:1px solid #665331;border-radius:8px;background:#211c15;gap:8px}
+.mystic-toggle{display:flex;align-items:center;gap:9px;color:#ead6ae;font-size:13px;cursor:pointer}
+.mystic-toggle input{width:17px;height:17px;accent-color:#c9a45d}
+.mystic-field .hint{margin:0}

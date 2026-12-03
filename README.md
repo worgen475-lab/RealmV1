@@ -69,3 +69,10 @@ Battle results now use the compact stat order: Foundation (after the faction mod
 - Element, faction, and progression controls use a single delegated click handler on the stable app container. This avoids losing the combat click action when the battle UI is re-rendered.
 - A turn can only be resolved while the battle is active and fewer than three turns have been played.
 - Opponent Heaven Formation selection includes None (0%) through Level 5, matching the actual random-generation logic.
+
+## Water Mystic Art (Cultivation Levels 15–17)
+- The setup screen shows an optional Water Mystic Art checkbox only when the entered level contains 15, 16, or 17 (including labels such as `Lv.15 T3`).
+- If equipped, the player's Water Mystic Art adds +5% of their Foundation/base power only on turns where they choose Water.
+- Random opponents at eligible levels independently have a 95% chance to receive the Water Mystic Art; otherwise they have none.
+- The opponent's bonus activates only when that opponent randomly chooses Water.
+- The bonus is shown as its own computation row and is applied before Heaven Formation.
