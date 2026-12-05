@@ -18,3 +18,11 @@
 .mystic-toggle{display:flex;align-items:center;gap:9px;color:#ead6ae;font-size:13px;cursor:pointer}
 .mystic-toggle input{width:17px;height:17px;accent-color:#c9a45d}
 .mystic-field .hint{margin:0}
+
+
+/* V7: Chinese red-crowned crane main-theme artwork */
+.crane-hero{position:relative;isolation:isolate;min-height:260px;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;padding:12px 0 18px}
+.crane-art{position:absolute;z-index:-1;top:50%;left:50%;transform:translate(-50%,-50%);width:min(440px,82vw);height:300px;object-fit:contain;opacity:.24;filter:saturate(.78) contrast(1.05);pointer-events:none;mask-image:radial-gradient(ellipse at center,#000 34%,transparent 76%)}
+.crane-hero .seal,.crane-hero .eyebrow,.crane-hero h1,.crane-hero .subtitle{position:relative;z-index:1}
+.crane-hero h1{text-shadow:0 3px 18px #080706,0 0 28px #c49b4a66}
+@media(max-width:620px){.crane-hero{min-height:230px}.crane-art{height:260px;width:min(360px,94vw);opacity:.2}}

@@ -25,9 +25,17 @@ Open `index.html` in a modern browser.
 
 The matchmaking ranges and faction/element modifiers follow the prototype assumptions and can be adjusted if the game's official rules differ.
 
+## Theme artwork
+The main header includes an ornamental Chinese red-crowned crane illustration (`chinese-crane.png`) as a subtle background accent.
+
 
 ## Heaven Formation calculation
-The player selects a Heaven Formation level; each newly generated opponent gets a random level from None (0%) through Level 5.
+The player can select a standard Heaven Formation level or choose **Custom percentage** and enter a bonus from 0% to 100%. Custom percentage applies to the player's Heaven Formation calculation.
+
+Random opponent Heaven Formation probabilities depend on the entered cultivation level:
+- Level 16: 95% chance of Level 3–5; 5% chance of None–Level 2.
+- Level 17: 96% chance of Level 4–5; 4% chance of None–Level 3.
+- Other levels: uniformly random from None (0%) through Level 5.
 
 | Level | Foundation bonus |
 |---|---:|
